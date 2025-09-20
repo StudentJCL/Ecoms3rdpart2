@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Shop</title>
+    <style>
+        .notification {
+            background-color: #f9edbe;
+            border: 1px solid #f0c36d;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            color: #856404;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Welcome to My Shop</h1>
+
+    {% if 'username' in session %}
+        <p>Hello, {{ session['username'] }}!</p>
+        <a href="{{ url_for('profile') }}">Profile</a> |
+        <a href="{{ url_for('logout') }}">Logout</a> |
+        <a href="{{ url_for('cart') }}">My Cart</a> |
+        <a href="{{ url_for('my_orders') }}">My Orders</a>
+
+        {% if session.get('is_seller') %}
+            | <a href="{{ url_for('seller_dashboard') }}">My Store</a>
+        {% endif %}
+
+        {% if has_activity %}
+<div class="notification">
+    🔔 There is an activity in your orders! 
+    {% if session.get('is_seller') %}
+        Check your <a href="{{ url_for('seller_orders') }}">Seller Orders</a>.
+    {% else %}
+        Check your <a href="{{ url_for('my_orders') }}">My Orders</a>.
+    {% endif %}
+</div>
+{% endif %}
+
+    {% else %}
+        <a href="{{ url_for('login') }}">Login</a> |
+        <a href="{{ url_for('register') }}">Register</a>
+    {% endif %}
+    
+    <hr>
+    <form method="GET" action="{{ url_for('index') }}">
+        <label for="category">Filter by Category:</label>
+        <select name="category" onchange="this.form.submit()">
+            <option value="">All Categories</option>
+            <option value="Mobile Phones & Accessories"
+                {% if request.args.get('category') == "Mobile Phones & Accessories" %}selected{% endif %}>
+                Mobile Phones & Accessories
+            </option>
+            <option value="Laptops, Desktops & Monitors"
+                {% if request.args.get('category') == "Laptops, Desktops & Monitors" %}selected{% endif %}>
+                Laptops, Desktops & Monitors
+            </option>
+            <option value="Audio & Video Equipment"
+                {% if request.args.get('category') == "Audio & Video Equipment" %}selected{% endif %}>
+                Audio & Video Equipment
+            </option>
+            <option value="Smart Home Devices"
+                {% if request.args.get('category') == "Smart Home Devices" %}selected{% endif %}>
+                Smart Home Devices
+            </option>
+            <option value="Cameras & Photography"
+                {% if request.args.get('category') == "Cameras & Photography" %}selected{% endif %}>
+                Cameras & Photography
+            </option>
+            <option value="Wearable Technology"
+                {% if request.args.get('category') == "Wearable Technology" %}selected{% endif %}>
+                Wearable Technology
+            </option>
+        </select>
+    </form>
+    <hr>
+
+    <h2>Available Products</h2>
+    <ul>
+        {% for product in products %}
+            <li>
+                <a href="{{ url_for('product_detail', product_id=product.id) }}">
+                    <img src="{{ product.image_url or 'https://via.placeholder.com/150' }}" 
+                         alt="{{ product.name }}" width="150"><br>
+                    <strong>{{ product.name }}</strong>
+                </a>
+                <br>
+                {{ product.description }} <br>
+                Price: ${{ product.price }} <br>
+                Seller: {{ product.username }}
+            </li>
+        {% else %}
+            <li>No products available yet.</li>
+        {% endfor %}    
+    </ul>
+</body>
+</html>

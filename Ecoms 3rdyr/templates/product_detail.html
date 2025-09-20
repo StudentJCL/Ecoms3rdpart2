@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ product.name }}</title>
+    <script>
+        function updateVariant() {
+            const select = document.getElementById("variant-select");
+            const selectedOption = select.options[select.selectedIndex];
+
+            if (!selectedOption.value) {
+                document.getElementById("variant-stock").textContent = "Please choose a color";
+                document.getElementById("order-btn").disabled = true;
+                document.getElementById("cart-btn").disabled = true;
+                return;
+            }
+
+            const stock = parseInt(selectedOption.dataset.stock);
+            const image = selectedOption.dataset.image;
+
+            document.getElementById("variant-stock").textContent = stock > 0 ? stock : "Out of Stock";
+            document.getElementById("product-image").src = image || "{{ product.image_url }}";
+
+            const disableButtons = stock <= 0;
+            document.getElementById("order-btn").disabled = disableButtons;
+            document.getElementById("cart-btn").disabled = disableButtons;
+
+            // Update max quantity
+            const qtyInput = document.getElementById("quantity");
+            qtyInput.max = stock;
+            if (parseInt(qtyInput.value) > stock) {
+                qtyInput.value = stock;
+            }
+        }
+
+        function addToCart() {
+            const select = document.getElementById("variant-select");
+            const variantId = select.value;
+            if (!variantId) {
+                alert("Please select a color variant first!");
+                return;
+            }
+
+            const quantity = document.getElementById("quantity").value || 1;
+
+            fetch(`/add_to_cart/{{ product.id }}/${variantId}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: `quantity=${quantity}`
+            })
+            .then(response => {
+                if (response.redirected) {
+                    window.location.href = response.url; // Follow redirect (Flask flash)
+                } else if (response.ok) {
+                    alert("Item added to cart!");
+                    updateVariant(); // refresh stock/buttons
+                } else {
+                    alert("Failed to add item to cart.");
+                }
+            });
+        }
+
+        function orderNow() {
+            const select = document.getElementById("variant-select");
+            const variantId = select.value;
+            if (!variantId) {
+                alert("Please select a color variant first!");
+                return;
+            }
+
+            const quantity = document.getElementById("quantity").value || 1;
+
+            // Dynamic form to POST to order_now
+            const form = document.createElement("form");
+            form.method = "POST";
+            form.action = `/order_now/{{ product.id }}/${variantId}`;
+
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "quantity";
+            input.value = quantity;
+            form.appendChild(input);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        window.onload = updateVariant;
+    </script>
+</head>
+<body>
+    <h2>{{ product.name }}</h2>
+    <img id="product-image" src="{{ product.image_url }}" width="200"><br>
+    <p>{{ product.description }}</p>
+    <p>Price: ${{ product.price }}</p>
+    <p>Stock: <span id="variant-stock">{{ product.stock }}</span></p>
+    <p>Seller: {{ product.username }}</p>
+
+    {% if variants %}
+        <label for="variant-select">Choose Color:</label>
+        <select id="variant-select" onchange="updateVariant()">
+            <option value="">-- Select Color --</option>
+            {% for v in variants %}
+                <option value="{{ v.id }}" data-stock="{{ v.stock }}" data-image="{{ v.image_url }}">
+                    {{ v.color }}
+                </option>
+            {% endfor %}
+        </select>
+        <br><br>
+        <label for="quantity">Quantity:</label>
+        <input type="number" id="quantity" name="quantity" value="1" min="1" style="width:60px">
+    {% else %}
+        <p>No color variants available.</p>
+    {% endif %}
+
+    {% if 'user_id' in session %}
+        <a href="{{ url_for('chat', product_id=product.id, other_user_id=product.user_id) }}">
+            <button type="button">Chat Seller</button>
+        </a>
+        <button id="order-btn" type="button" onclick="orderNow()">Order Now</button>
+        <button id="cart-btn" type="button" onclick="addToCart()">Add to Cart</button>
+    {% else %}
+        <p><a href="{{ url_for('login') }}">Login</a> to chat, order, or add to cart.</p>
+    {% endif %}
+
+    <br><br>
+    <a href="{{ url_for('index') }}">Back to Home</a>
+</body>
+</html>

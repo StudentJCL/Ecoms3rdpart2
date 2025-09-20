@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Apply as Seller</title>
+</head>
+<body>
+    <h1>Apply to Become a Seller</h1>
+
+    <form method="POST">
+        <label>Email:</label>
+        <input type="email" name="email" value="{{ user.email or '' }}" required><br><br>
+
+        <label>Address:</label>
+        <textarea name="address" required>{{ user.address or '' }}</textarea><br><br>
+
+        <label>Phone:</label>
+        <input type="text" name="phone" value="{{ user.phone or '' }}" required><br><br>
+
+        <label>Store Name:</label>
+        <input type="text" name="store_name" required><br><br>
+
+        <label>Product Genre:</label>
+        <input type="text" name="product_genre" required><br><br>
+
+        <button type="submit">Submit Application</button>
+    </form>
+
+    <p><a href="{{ url_for('profile') }}">Back to Profile</a></p>
+</body>
+</html>

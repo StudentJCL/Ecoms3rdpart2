@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Seller Orders</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+        .status-pending { color: orange; }
+        .status-approved { color: green; }
+        .status-out-for-delivery { color: blue; }
+        .status-delivered { color: darkblue; }
+        .notify-btn {
+            background-color: red;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .notify-btn:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <h1>My Orders - Pending & Approved</h1>
+
+    {% if orders %}
+        <table>
+            <tr>
+                <th>Order ID</th>
+                <th>Buyer</th>
+                <th>Product</th>
+                <th>Variant</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total Price</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.order_id }}</td>
+                <td>{{ order.buyer_name }}</td>
+                <td>{{ order.product_name }}</td>
+                <td>{{ order.color }}</td>
+                <td>{{ order.quantity }}</td>
+                <td>${{ order.price }}</td>
+                <td>${{ (order.price * order.quantity)|round(2) }}</td>
+                <td class="status-{{ order.status|lower|replace(' ', '-') }}">{{ order.status }}</td>
+                <td>
+                    {% if order.status == "approved" %}
+                        <a href="{{ url_for('seller_deliver_order', order_id=order.order_id) }}">
+                            <button>Deliver to Rider</button>
+                        </a>
+                    {% elif order.status == "pending" %}
+                        Waiting for admin approval
+                    {% endif %}
+
+                    {% if order.seller_notified == 0 %}
+    <form method="POST" action="{{ url_for('notify_seller_order', order_id=order.order_id) }}" style="display:inline;">
+        <button type="submit" class="notify-btn">🔔 Notify Me</button>
+    </form>
+{% endif %}
+
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No orders yet.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('seller_dashboard') }}">Back to Dashboard</a>
+</body>
+</html>

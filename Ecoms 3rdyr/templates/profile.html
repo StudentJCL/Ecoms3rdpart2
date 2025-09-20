@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile</title>
+</head>
+<body>
+    <h2>Profile - {{ user['username'] }}</h2>
+
+    <!-- Update Info -->
+    <form method="POST">
+        <h3>Update Info</h3>
+        <label>Email:</label><br>
+        <input type="email" name="email" value="{{ user['email'] or '' }}"><br>
+        <label>Address:</label><br>
+        <input type="text" name="address" value="{{ user['address'] or '' }}"><br>
+        <label>Phone:</label><br>
+        <input type="text" name="phone" value="{{ user['phone'] or '' }}"><br><br>
+        <button type="submit" name="update_info">Save Info</button>
+    </form>
+
+    <!-- Change Password -->
+    <form method="POST">
+        <h3>Change Password</h3>
+        <input type="password" name="new_password" required placeholder="New Password"><br><br>
+        <button type="submit" name="change_password">Change Password</button>
+    </form>
+
+    <!-- Seller Section -->
+    <h3>Seller Status</h3>
+    {% if user['is_seller'] %}
+        <p>You are a seller now! 🎉</p>
+    {% elif user.get('has_pending_app') %}
+        <p>Your seller application is under review. Please wait for admin approval.</p>
+    {% else %}
+        <a href="{{ url_for('apply_seller') }}">
+            <button type="button">Apply to Become a Seller</button>
+        </a>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('index') }}">Back to Home</a>
+</body>
+</html>

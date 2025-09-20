@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Cart</title>
+    <script>
+        function updateQuantity(cartId, input) {
+            let qty = parseInt(input.value);
+            if (qty <= 0) {
+                alert("Quantity must be at least 1.");
+                input.value = 1;
+                qty = 1;
+            }
+
+            const priceCell = document.getElementById(`price-${cartId}`);
+            const subtotalCell = document.getElementById(`subtotal-${cartId}`);
+            const price = parseFloat(priceCell.textContent);
+
+            const subtotal = price * qty;
+            subtotalCell.textContent = subtotal.toFixed(2);
+
+            // Update hidden quantity input
+            document.getElementById(`qty-${cartId}`).value = qty;
+
+            updateTotal();
+        }
+
+        function updateTotal() {
+            let total = 0;
+            let disableCheckout = false;
+
+            document.querySelectorAll(".cart-checkbox").forEach(checkbox => {
+                const cartId = checkbox.value;
+                const stock = parseInt(document.getElementById(`stock-${cartId}`).textContent) || 0;
+
+                if (checkbox.checked) {
+                    const subtotalCell = document.getElementById(`subtotal-${cartId}`);
+                    total += parseFloat(subtotalCell.textContent);
+
+                    if (stock <= 0) disableCheckout = true;
+                }
+            });
+
+            document.getElementById("total").textContent = total.toFixed(2);
+            document.getElementById("checkout-btn").disabled = disableCheckout || total === 0;
+        }
+
+        function toggleSelectAll(masterCheckbox) {
+            document.querySelectorAll(".cart-checkbox").forEach(cb => cb.checked = masterCheckbox.checked);
+            updateTotal();
+        }
+
+        window.onload = updateTotal;
+    </script>
+</head>
+<body>
+    <h1>My Cart</h1>
+
+    {% if items %}
+        <form action="{{ url_for('checkout') }}" method="POST">
+        <table border="1" cellpadding="5" cellspacing="0">
+            <tr>
+                <th><input type="checkbox" onclick="toggleSelectAll(this)"></th>
+                <th>Product</th>
+                <th>Variant</th>
+                <th>Image</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Stock</th>
+                <th>Subtotal</th>
+                <th>Action</th>
+            </tr>
+
+            {% for item in items %}
+            <tr>
+                <td>
+                    <input type="checkbox" class="cart-checkbox" name="cart_ids" value="{{ item.cart_id }}" onchange="updateTotal()">
+                </td>
+                <td>{{ item.name }}</td>
+                <td>{{ item.color }}</td>
+                <td><img src="{{ item.image_url or 'https://via.placeholder.com/100' }}" width="100"></td>
+                <td id="price-{{ item.cart_id }}">{{ item.price }}</td>
+                <td>
+                    <input type="number" value="{{ item.quantity }}" min="1" max="{{ item.stock }}"
+                           onchange="updateQuantity({{ item.cart_id }}, this)">
+                    <input type="hidden" name="quantities" id="qty-{{ item.cart_id }}" value="{{ item.quantity }}">
+                </td>
+                <td id="stock-{{ item.cart_id }}">{{ item.stock }}</td>
+                <td class="item-subtotal" id="subtotal-{{ item.cart_id }}">{{ (item.price * item.quantity)|round(2) }}</td>
+                <td>
+                    <a href="{{ url_for('remove_from_cart', cart_id=item.cart_id) }}">
+                        <button type="button">Remove</button>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <h3>Total: $<span id="total">0.00</span></h3>
+        <button type="submit" id="checkout-btn">Proceed to Checkout</button>
+        </form>
+    {% else %}
+        <p>Your cart is empty.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('index') }}">Continue Shopping</a>
+</body>
+</html>
